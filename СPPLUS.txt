@@ -1,0 +1,1332 @@
+#include <iostream>
+#include <cmath>
+
+using namespace std;
+
+long long llabsll(long long x){ return x < 0 ? -x : x; }
+
+bool isPrimeLL(long long x){
+    if(x < 2) return false;
+    if(x % 2 == 0) return x == 2;
+    for(long long d = 3; d*d <= x; d += 2){
+        if(x % d == 0) return false;
+    }
+    return true;
+}
+
+// сумма цифр (по модулю)
+int sumDigits(long long x){
+    x = llabsll(x);
+    if(x == 0) return 0;
+    int s = 0;
+    while(x > 0){
+        s += (int)(x % 10);
+        x /= 10;
+    }
+    return s;
+}
+
+// произведение цифр (по модулю)
+long long prodDigits(long long x){
+    x = llabsll(x);
+    if(x == 0) return 0; // по условию обычно 0 имеет произведение 0
+    long long p = 1;
+    while(x > 0){
+        p *= (x % 10);
+        x /= 10;
+    }
+    return p;
+}
+
+// сумма цифр на чётных позициях (позиции цифр справа налево: 1..)
+int sumDigitsEvenPositions(long long x){
+    x = llabsll(x);
+    int pos = 1;
+    int s = 0;
+    if(x == 0){
+        // единственная цифра 0 на позиции 1 (нечетная) => сумма 0
+        return 0;
+    }
+    while(x > 0){
+        int digit = (int)(x % 10);
+        if(pos % 2 == 0) s += digit;
+        x /= 10;
+        pos++;
+    }
+    return s;
+}
+
+// число совершенное?
+bool isPerfectLL(long long x){
+    x = llabsll(x);
+    if(x < 2) return false;
+    long long sum = 1;
+    for(long long d = 2; d*d <= x; d++){
+        if(x % d == 0){
+            sum += d;
+            if(d*d != x) sum += (x / d);
+        }
+    }
+    return sum == x;
+}
+
+// сумма собственных делителей
+long long sumProperDivisors(long long x){
+    x = llabsll(x);
+    if(x <= 1) return 0;
+    long long sum = 1;
+    for(long long d = 2; d*d <= x; d++){
+        if(x % d == 0){
+            sum += d;
+            if(d*d != x) sum += (x / d);
+        }
+    }
+    return sum;
+}
+
+// дружественные числа?
+bool areAmicable(long long a, long long b){
+    if(a == b) return false;
+    return sumProperDivisors(a) == b && sumProperDivisors(b) == a;
+}
+
+bool endsWithDigit(long long x, int d){
+    x = llabsll(x);
+    return (int)(x % 10) == d;
+}
+
+int leadingDigit(long long x){
+    x = llabsll(x);
+    if(x == 0) return 0;
+    while(x >= 10) x /= 10;
+    return (int)x;
+}
+
+bool isPerfectSquare(long long t){
+    if(t < 0) return false;
+    long long r = (long long)(sqrt((long double)t) + 0.5L);
+    return r*r == t;
+}
+
+// число Фибоначчи?
+bool isFibonacciNumber(long long x){
+    x = llabsll(x);
+    // 5x^2 ± 4 — квадрат
+    long long a = 5*x*x + 4;
+    long long b = 5*x*x - 4;
+    return isPerfectSquare(a) || isPerfectSquare(b);
+}
+
+// индекс массива (0-based) является числом Фибоначчи?
+bool isFibonacciIndex(int idx){
+    if(idx < 0) return false;
+    int a = 0, b = 1;
+    while(a < idx){
+        int c = a + b;
+        a = b;
+        b = c;
+    }
+    return a == idx;
+}
+
+// позиция (1-based) является простым числом?
+bool isPrimePos(int pos1){
+    return isPrimeLL(pos1);
+}
+
+// позиция (1-based) является совершенным числом? (6,28,...)
+bool isPerfectPos(int pos1){
+    return isPerfectLL(pos1);
+}
+
+/* ---------------- ТЕМА 1: ПОСЛЕДОВАТЕЛЬНОСТИ (18) ---------------- */
+
+void seq_read_n(long long *&a, int &n){
+    cin >> n;
+    a = new long long[n];
+    for(int i=0;i<n;i++) cin >> a[i];
+}
+
+void seq_read_until0(long long *&a, int &n){
+    // читаем неизвестную длину в динамический массив "по-простому":
+    // сначала в буфер с расширением.
+    int cap = 16;
+    a = new long long[cap];
+    n = 0;
+    while(true){
+        long long x; cin >> x;
+        if(x == 0) break;
+        if(n == cap){
+            int ncap = cap * 2;
+            long long *b = new long long[ncap];
+            for(int i=0;i<n;i++) b[i] = a[i];
+            delete [] a;
+            a = b;
+            cap = ncap;
+        }
+        a[n++] = x;
+    }
+}
+
+void task1_seq_1(){
+    // Среднее арифм. положительных НЕ простых элементов,
+    // до и после которых расположены отрицательные.
+    long long *a; int n; seq_read_n(a,n);
+    long long sum = 0; int cnt = 0;
+    for(int i=1;i<=n-2;i++){
+        if(a[i] > 0 && !isPrimeLL(a[i]) && a[i-1] < 0 && a[i+1] < 0){
+            sum += a[i];
+            cnt++;
+        }
+    }
+    if(cnt==0) cout << "NO\n";
+    else cout << (double)sum / cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_2(){
+    // произведение элементов, у которых кратная 3 сумма цифр на чётных позициях
+    long long *a; int n; seq_read_n(a,n);
+    long long prod = 1;
+    bool any = false;
+    for(int i=0;i<n;i++){
+        int s = sumDigitsEvenPositions(a[i]);
+        if(s % 3 == 0){
+            prod *= a[i];
+            any = true;
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << prod << "\n";
+    delete [] a;
+}
+
+void task1_seq_3(){
+    // оканчивается 0: произведение элементов, у которых произведение цифр > заданного
+    long long *a; int n; seq_read_until0(a,n);
+    long long T; cin >> T;
+    long long prod = 1;
+    bool any = false;
+    for(int i=0;i<n;i++){
+        if(prodDigits(a[i]) > T){
+            prod *= a[i];
+            any = true;
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << prod << "\n";
+    delete [] a;
+}
+
+void task1_seq_4(){
+    // оканчивается 0: среднее арифм НЕ совершенных, оканчивающихся на 3
+    long long *a; int n; seq_read_until0(a,n);
+    long long sum = 0; int cnt = 0;
+    for(int i=0;i<n;i++){
+        if(!isPerfectLL(a[i]) && endsWithDigit(a[i],3)){
+            sum += a[i];
+            cnt++;
+        }
+    }
+    if(cnt==0) cout << "NO\n";
+    else cout << (double)sum / cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_5(){
+    // сумма чётных элементов, которые НЕ оканчиваются на 2, и на НЕпростых позициях
+    long long *a; int n; seq_read_n(a,n);
+    long long sum = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(a[i] % 2 == 0 && !endsWithDigit(a[i],2) && !isPrimePos(pos)){
+            sum += a[i];
+        }
+    }
+    cout << sum << "\n";
+    delete [] a;
+}
+
+void task1_seq_6(){
+    // оканчивается 0: сумма элементов с НЕчетной суммой цифр, на позициях кратных 3
+    long long *a; int n; seq_read_until0(a,n);
+    long long sum = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(pos % 3 == 0 && (sumDigits(a[i]) % 2 == 1)){
+            sum += a[i];
+        }
+    }
+    cout << sum << "\n";
+    delete [] a;
+}
+
+void task1_seq_7(){
+    // максимальный простой элемент на НЕчетной позиции
+    long long *a; int n; seq_read_n(a,n);
+    bool any = false;
+    long long best = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(pos % 2 == 1 && isPrimeLL(a[i])){
+            if(!any || a[i] > best){
+                best = a[i];
+                any = true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << best << "\n";
+    delete [] a;
+}
+
+void task1_seq_8(){
+    // оканчивается 0: порядковый номер (1-based) минимального простого элемента
+    long long *a; int n; seq_read_until0(a,n);
+    bool any = false;
+    long long best = 0;
+    int bestPos = -1;
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(a[i])){
+            if(!any || a[i] < best){
+                best = a[i];
+                bestPos = i+1;
+                any = true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << bestPos << "\n";
+    delete [] a;
+}
+
+void task1_seq_9(){
+    // оканчивается 0: среднее арифм элементов на простых позициях
+    long long *a; int n; seq_read_until0(a,n);
+    long long sum = 0; int cnt = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(isPrimePos(pos)){
+            sum += a[i];
+            cnt++;
+        }
+    }
+    if(cnt==0) cout << "NO\n";
+    else cout << (double)sum / cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_10(){
+    // оканчивается 0: минимальный элемент, у которого сумма цифр > заданного
+    long long *a; int n; seq_read_until0(a,n);
+    int T; cin >> T;
+    bool any = false;
+    long long best = 0;
+    for(int i=0;i<n;i++){
+        if(sumDigits(a[i]) > T){
+            if(!any || a[i] < best){
+                best = a[i];
+                any = true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << best << "\n";
+    delete [] a;
+}
+
+void task1_seq_11(){
+    // количество элементов, у которых произведение цифр НЕ кратно 3
+    long long *a; int n; seq_read_n(a,n);
+    int cnt = 0;
+    for(int i=0;i<n;i++){
+        long long p = prodDigits(a[i]);
+        if(p % 3 != 0) cnt++;
+    }
+    cout << cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_12(){
+    // оканчивается 0: произведение простых чётных элементов на позициях кратных 3
+    // Простой и чётный => только 2, поэтому по сути произведение двоек.
+    long long *a; int n; seq_read_until0(a,n);
+    long long prod = 1;
+    bool any = false;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(pos % 3 == 0 && a[i] == 2){ // единственное простое чётное
+            prod *= a[i];
+            any = true;
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << prod << "\n";
+    delete [] a;
+}
+
+void task1_seq_13(){
+    // оканчивается 0: количество кратных 5 элементов на НЕ совершенных позициях
+    long long *a; int n; seq_read_until0(a,n);
+    int cnt = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(a[i] % 5 == 0 && !isPerfectPos(pos)){
+            cnt++;
+        }
+    }
+    cout << cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_14(){
+    // оканчивается 0: порядковый номер максимального простого элемента
+    long long *a; int n; seq_read_until0(a,n);
+    bool any = false;
+    long long best = 0; int bestPos = -1;
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(a[i])){
+            if(!any || a[i] > best){
+                best = a[i];
+                bestPos = i+1;
+                any = true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << bestPos << "\n";
+    delete [] a;
+}
+
+void task1_seq_15(){
+    // количество элементов на позициях НЕ кратных 4, сумма цифр которых кратна 5
+    long long *a; int n; seq_read_n(a,n);
+    int cnt = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(pos % 4 != 0 && sumDigits(a[i]) % 5 == 0){
+            cnt++;
+        }
+    }
+    cout << cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_16(){
+    // максимальный элемент, который начинается на заданную цифру
+    long long *a; int n; seq_read_n(a,n);
+    int d; cin >> d;
+    bool any = false;
+    long long best = 0;
+    for(int i=0;i<n;i++){
+        if(leadingDigit(a[i]) == d){
+            if(!any || a[i] > best){
+                best = a[i];
+                any = true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << best << "\n";
+    delete [] a;
+}
+
+void task1_seq_17(){
+    // 0 – признак конца: среднее арифм кратных 5 на НЕпростых позициях
+    long long *a; int n; seq_read_until0(a,n);
+    long long sum = 0; int cnt = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(a[i] % 5 == 0 && !isPrimePos(pos)){
+            sum += a[i];
+            cnt++;
+        }
+    }
+    if(cnt==0) cout << "NO\n";
+    else cout << (double)sum / cnt << "\n";
+    delete [] a;
+}
+
+void task1_seq_18(){
+    // 0 – признак конца: кол-во простых элементов, после которых стоят не простые
+    long long *a; int n; seq_read_until0(a,n);
+    int cnt = 0;
+    for(int i=0;i<=n-2;i++){
+        if(isPrimeLL(a[i]) && !isPrimeLL(a[i+1])) cnt++;
+    }
+    cout << cnt << "\n";
+    delete [] a;
+}
+
+/* ---------------- ТЕМА 3: МАССИВЫ (18) ---------------- */
+
+void arr_read(long long *&a, int &n){
+    cin >> n;
+    a = new long long[n];
+    for(int i=0;i<n;i++) cin >> a[i];
+}
+
+// 3.1: 1..3 сортировка (Dutch flag) без вспом. массива
+void task3_arr_1(){
+    long long *a; int n; arr_read(a,n);
+    int low = 0, mid = 0, high = n-1;
+    while(mid <= high){
+        if(a[mid] == 1){
+            long long t=a[low]; a[low]=a[mid]; a[mid]=t;
+            low++; mid++;
+        } else if(a[mid] == 2){
+            mid++;
+        } else { // 3
+            long long t=a[mid]; a[mid]=a[high]; a[high]=t;
+            high--;
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.2: наименьший элемент, индекс которого Фибоначчи
+void task3_arr_2(){
+    long long *a; int n; arr_read(a,n);
+    bool any=false; long long best=0;
+    for(int i=0;i<n;i++){
+        if(isFibonacciIndex(i)){
+            if(!any || a[i] < best){ best = a[i]; any=true; }
+        }
+    }
+    if(!any) cout << "NO\n"; else cout << best << "\n";
+    delete [] a;
+}
+
+// 3.3: элемент с максимальной суммой цифр (если несколько — первый)
+void task3_arr_3(){
+    long long *a; int n; arr_read(a,n);
+    int bestS = -1; long long bestVal = 0;
+    for(int i=0;i<n;i++){
+        int s = sumDigits(a[i]);
+        if(s > bestS){ bestS = s; bestVal = a[i]; }
+    }
+    cout << bestVal << "\n";
+    delete [] a;
+}
+
+// 3.4: кол-во простых элементов, до и после которых — числа Фибоначчи (по значению)
+void task3_arr_4(){
+    long long *a; int n; arr_read(a,n);
+    int cnt=0;
+    for(int i=1;i<=n-2;i++){
+        if(isPrimeLL(a[i]) && isFibonacciNumber(a[i-1]) && isFibonacciNumber(a[i+1])) cnt++;
+    }
+    cout << cnt << "\n";
+    delete [] a;
+}
+
+// 3.5: перенести в начало элементы с sumDigits > T (стабильно), без вспом. массива
+void task3_arr_5(){
+    long long *a; int n; arr_read(a,n);
+    int T; cin >> T;
+    // стабильный перенос в начало: пузырьком "влево"
+    for(int i=0;i<n;i++){
+        if(sumDigits(a[i]) > T){
+            int j = i;
+            while(j > 0 && sumDigits(a[j-1]) <= T){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.6: если есть хотя бы одна пара дружественных — переставить эти два числа в конец (как встретились)
+void task3_arr_6(){
+    long long *a; int n; arr_read(a,n);
+    int ia=-1, ib=-1;
+    for(int i=0;i<n && ia==-1;i++){
+        for(int j=i+1;j<n;j++){
+            if(areAmicable(a[i], a[j])){
+                ia=i; ib=j;
+                break;
+            }
+        }
+    }
+    if(ia==-1){
+        for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+        delete [] a; return;
+    }
+    // переносим a[ia], a[ib] в конец, сохранив порядок остальных
+    long long x = a[ia], y = a[ib];
+    // сдвиг между ia..ib-1 влево на 1 (убираем a[ia])
+    for(int k=ia;k<ib;k++) a[k]=a[k+1];
+    // теперь "y" находится в позиции ib-1
+    int ib2 = ib-1;
+    for(int k=ib2;k<n-1;k++) a[k]=a[k+1];
+    a[n-2]=x;
+    a[n-1]=y;
+
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.7: все простые элементы в конец, порядок простых сохранить, без вспом. массива
+void task3_arr_7(){
+    long long *a; int n; arr_read(a,n);
+    // стабильное перемещение простых вправо: "проталкиваем" вправо
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(a[i])){
+            int j=i;
+            while(j < n-1 && !isPrimeLL(a[j+1])){
+                long long t=a[j]; a[j]=a[j+1]; a[j+1]=t;
+                j++;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.8: наибольшее простое число, индекс которого НЕ совершенный (индекс 0-based)
+void task3_arr_8(){
+    long long *a; int n; arr_read(a,n);
+    bool any=false; long long best=0;
+    for(int i=0;i<n;i++){
+        if(!isPerfectLL(i) && isPrimeLL(a[i])){
+            if(!any || a[i] > best){ best=a[i]; any=true; }
+        }
+    }
+    if(!any) cout << "NO\n"; else cout << best << "\n";
+    delete [] a;
+}
+
+// 3.9: сначала >a1, затем ==a1, затем <a1 (без вспом. массива)
+void task3_arr_9(){
+    long long *a; int n; arr_read(a,n);
+    long long a1 = a[0];
+    // трёхчастное разбиение стабильное делать сложно без вспом массива;
+    // сделаем по-простому двумя стабильными "проталкиваниями":
+    // 1) протолкнуть все >a1 в начало
+    for(int i=0;i<n;i++){
+        if(a[i] > a1){
+            int j=i;
+            while(j>0 && a[j-1] <= a1){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    // 2) теперь среди оставшихся (<=a1) протолкнуть ==a1 вперёд относительно <a1
+    for(int i=0;i<n;i++){
+        if(a[i] == a1){
+            int j=i;
+            while(j>0 && a[j-1] < a1){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.10: если заменить отрицательные на их квадраты и массив станет по убыванию,
+// то вывести сумму исходного, иначе произведение исходного
+void task3_arr_10(){
+    long long *a; int n; arr_read(a,n);
+    // проверка на убывание после замены:
+    bool ok = true;
+    auto val = [&](long long x)->long long{
+        if(x < 0) return x*x;
+        return x;
+    };
+    for(int i=0;i<n-1;i++){
+        if(val(a[i]) < val(a[i+1])) { ok=false; break; } // нужно не возрастающий по убыванию
+    }
+    if(ok){
+        long long sum=0;
+        for(int i=0;i<n;i++) sum += a[i];
+        cout << sum << "\n";
+    } else {
+        long long prod=1;
+        for(int i=0;i<n;i++) prod *= a[i];
+        cout << prod << "\n";
+    }
+    delete [] a;
+}
+
+// 3.11: сначала отрицательные, затем неотрицательные, порядок сохранить (стабильно) без вспом. массива
+void task3_arr_11(){
+    long long *a; int n; arr_read(a,n);
+    for(int i=0;i<n;i++){
+        if(a[i] < 0){
+            int j=i;
+            while(j>0 && a[j-1] >= 0){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.12: все элементы на простых индексах (0-based) заменить на значение элемента с минимальной суммой цифр
+void task3_arr_12(){
+    long long *a; int n; arr_read(a,n);
+    int bestS = 1e9; long long bestVal = a[0];
+    for(int i=0;i<n;i++){
+        int s = sumDigits(a[i]);
+        if(s < bestS){
+            bestS = s; bestVal = a[i];
+        }
+    }
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(i)) a[i] = bestVal; // индекс простое
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.13: индекс элемента, который имеет простое значение и максимальную сумму цифр (если несколько — первый)
+void task3_arr_13(){
+    long long *a; int n; arr_read(a,n);
+    int bestS = -1; int bestIdx = -1;
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(a[i])){
+            int s = sumDigits(a[i]);
+            if(s > bestS){
+                bestS = s;
+                bestIdx = i;
+            }
+        }
+    }
+    if(bestIdx==-1) cout << "NO\n";
+    else cout << bestIdx << "\n";
+    delete [] a;
+}
+
+// 3.14: вывести значение наибольшего элемента с наименьшей суммой цифр среди элементов на позициях кратных 3
+// Позиции здесь трактуем как 1-based (как чаще в формулировках "позициях").
+void task3_arr_14(){
+    long long *a; int n; arr_read(a,n);
+    bool any=false;
+    int bestSum = 1e9;
+    long long bestVal = 0;
+    for(int i=0;i<n;i++){
+        int pos = i+1;
+        if(pos % 3 == 0){
+            int s = sumDigits(a[i]);
+            if(!any || s < bestSum || (s == bestSum && a[i] > bestVal)){
+                bestSum = s;
+                bestVal = a[i];
+                any=true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << bestVal << "\n";
+    delete [] a;
+}
+
+// 3.15: перенести в начало совершенные, простые — в конец, без вспом. массива (стабильно "приближенно")
+void task3_arr_15(){
+    long long *a; int n; arr_read(a,n);
+    // 1) совершенные в начало (стабильно)
+    for(int i=0;i<n;i++){
+        if(isPerfectLL(a[i])){
+            int j=i;
+            while(j>0 && !isPerfectLL(a[j-1])){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    // 2) простые в конец (стабильно относительно остальных)
+    for(int i=0;i<n;i++){
+        if(isPrimeLL(a[i])){
+            int j=i;
+            while(j < n-1 && !isPrimeLL(a[j+1])){
+                long long t=a[j]; a[j]=a[j+1]; a[j+1]=t;
+                j++;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.16: если знакочередующийся, то сумма чисел Фибоначчи (по значению), иначе увеличить чётные элементы на максимум
+bool isAlternatingSigns(long long *a, int n){
+    if(n <= 1) return true;
+    for(int i=0;i<n-1;i++){
+        // считаем 0 неотрицательным
+        bool s1 = a[i] < 0;
+        bool s2 = a[i+1] < 0;
+        if(s1 == s2) return false;
+    }
+    return true;
+}
+void task3_arr_16(){
+    long long *a; int n; arr_read(a,n);
+    if(isAlternatingSigns(a,n)){
+        long long sum=0;
+        for(int i=0;i<n;i++){
+            if(isFibonacciNumber(a[i])) sum += a[i];
+        }
+        cout << sum << "\n";
+    } else {
+        long long mx = a[0];
+        for(int i=1;i<n;i++) if(a[i] > mx) mx = a[i];
+        for(int i=0;i<n;i++){
+            if(a[i] % 2 == 0) a[i] += mx;
+        }
+        for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    }
+    delete [] a;
+}
+
+// 3.17: сначала чётные, затем нечётные, порядок сохранить (стабильно) без вспом. массива
+void task3_arr_17(){
+    long long *a; int n; arr_read(a,n);
+    for(int i=0;i<n;i++){
+        if(a[i] % 2 == 0){
+            int j=i;
+            while(j>0 && (a[j-1] % 2 != 0)){
+                long long t=a[j-1]; a[j-1]=a[j]; a[j]=t;
+                j--;
+            }
+        }
+    }
+    for(int i=0;i<n;i++) cout << a[i] << (i+1==n?'\n':' ');
+    delete [] a;
+}
+
+// 3.18: элемент на простой позиции (1-based), у которого старшая цифра минимальна
+void task3_arr_18(){
+    long long *a; int n; arr_read(a,n);
+    bool any=false;
+    int bestLead = 10;
+    long long bestVal=0;
+    for(int i=0;i<n;i++){
+        int pos=i+1;
+        if(isPrimePos(pos)){
+            int ld = leadingDigit(a[i]);
+            if(!any || ld < bestLead){
+                bestLead = ld;
+                bestVal = a[i];
+                any=true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << bestVal << "\n";
+    delete [] a;
+}
+
+/* ---------------- ТЕМА 4: МАТРИЦЫ (18) ---------------- */
+
+void mat_read(long long **&m, int &r, int &c){
+    cin >> r >> c;
+    m = new long long*[r];
+    for(int i=0;i<r;i++){
+        m[i] = new long long[c];
+        for(int j=0;j<c;j++) cin >> m[i][j];
+    }
+}
+void mat_delete(long long **m, int r){
+    for(int i=0;i<r;i++) delete [] m[i];
+    delete [] m;
+}
+
+void task4_mat_1(){
+    // квадратная: вывести простые элементы, сумма индексов (1-based) не простая
+    long long **a; int n,m; mat_read(a,n,m);
+    // предполагаем квадратная
+    bool any=false;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            int sumIdx = (i+1) + (j+1);
+            if(isPrimeLL(a[i][j]) && !isPrimeLL(sumIdx)){
+                cout << a[i][j] << " ";
+                any=true;
+            }
+        }
+    }
+    if(!any) cout << "NO";
+    cout << "\n";
+    mat_delete(a,n);
+}
+
+void task4_mat_2(){
+    // квадратная: есть ли выше побочной диагонали простое число > среднего арифм всех элементов
+    long long **a; int n,m; mat_read(a,n,m);
+    long double avg=0;
+    long long sum=0; int cnt=0;
+    for(int i=0;i<n;i++) for(int j=0;j<m;j++){ sum+=a[i][j]; cnt++; }
+    avg = (long double)sum / cnt;
+
+    bool ok=false;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            // выше побочной диагонали: j < n-1-i (для квадратной n=m)
+            if(j < (n-1-i)){
+                if(isPrimeLL(a[i][j]) && (long double)a[i][j] > avg){
+                    ok=true;
+                }
+            }
+        }
+    }
+    cout << (ok ? "YES\n" : "NO\n");
+    mat_delete(a,n);
+}
+
+void task4_mat_3(){
+    // неквадратная: каких столбцов больше: только положительные или только отрицательные?
+    long long **a; int r,c; mat_read(a,r,c);
+    int posCols=0, negCols=0;
+    for(int j=0;j<c;j++){
+        bool allPos=true, allNeg=true;
+        for(int i=0;i<r;i++){
+            if(a[i][j] <= 0) allPos=false;
+            if(a[i][j] >= 0) allNeg=false;
+        }
+        if(allPos) posCols++;
+        if(allNeg) negCols++;
+    }
+    if(posCols > negCols) cout << "POSITIVE\n";
+    else if(negCols > posCols) cout << "NEGATIVE\n";
+    else cout << "EQUAL\n";
+    mat_delete(a,r);
+}
+
+void task4_mat_4(){
+    // квадратная: если сумма выше главной > суммы выше побочной,
+    // то обнулить каждую чётную строку (1-based), иначе каждую нечётную
+    long long **a; int n,m; mat_read(a,n,m);
+    long long sumMain=0, sumSec=0;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            if(i < j) sumMain += a[i][j];          // выше главной
+            if(j < (n-1-i)) sumSec += a[i][j];     // выше побочной
+        }
+    }
+    bool cond = (sumMain > sumSec);
+    for(int i=0;i<n;i++){
+        int rowNum = i+1;
+        if(cond){
+            if(rowNum % 2 == 0){
+                for(int j=0;j<m;j++) a[i][j]=0;
+            }
+        } else {
+            if(rowNum % 2 == 1){
+                for(int j=0;j<m;j++) a[i][j]=0;
+            }
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++) cout << a[i][j] << (j+1==m?'\n':' ');
+    }
+    mat_delete(a,n);
+}
+
+void task4_mat_5(){
+    // неквадратная: произведение элементов, у которых сумма цифр НЕ простая
+    long long **a; int r,c; mat_read(a,r,c);
+    long long prod=1; bool any=false;
+    for(int i=0;i<r;i++){
+        for(int j=0;j<c;j++){
+            int s = sumDigits(a[i][j]);
+            if(!isPrimeLL(s)){
+                prod *= a[i][j];
+                any=true;
+            }
+        }
+    }
+    if(!any) cout << "NO\n";
+    else cout << prod << "\n";
+    mat_delete(a,r);
+}
+
+void task4_mat_6(){
+    // неквадратная: поменять местами столбец с max и столбец с min (они единственные)
+    long long **a; int r,c; mat_read(a,r,c);
+    long long mn=a[0][0], mx=a[0][0];
+    int jmn=0, jmx=0;
+    for(int i=0;i<r;i++){
+        for(int j=0;j<c;j++){
+            if(a[i][j] < mn){ mn=a[i][j]; jmn=j; }
+            if(a[i][j] > mx){ mx=a[i][j]; jmx=j; }
+        }
+    }
+    if(jmn != jmx){
+        for(int i=0;i<r;i++){
+            long long t=a[i][jmn]; a[i][jmn]=a[i][jmx]; a[i][jmx]=t;
+        }
+    }
+    for(int i=0;i<r;i++){
+        for(int j=0;j<c;j++) cout << a[i][j] << (j+1==c?'\n':' ');
+    }
+    mat_delete(a,r);
+}
+
+bool isPalindromeRow(long long *row, int c){
+    for(int j=0;j<c/2;j++){
+        if(row[j] != row[c-1-j]) return false;
+    }
+    return true;
+}
+void task4_mat_7(){
+    // квадратная: номера строк, элементы которых — симметричная последовательность
+    long long **a; int r,c; mat_read(a,r,c);
+    bool any=false;
+    for(int i=0;i<r;i++){
+        if(isPalindromeRow(a[i],c)){
+            cout << (i+1) << " ";
+            any=true;
+        }
+    }
+    if(!any) cout << "NO";
+    cout << "\n";
+    mat_delete(a,r);
+}
+
+bool colSorted(long long **a, int r, int j){
+    bool inc=true, dec=true;
+    for(int i=0;i<r-1;i++){
+        if(a[i][j] > a[i+1][j]) inc=false;
+        if(a[i][j] < a[i+1][j]) dec=false;
+    }
+    return inc || dec;
+}
+void task4_mat_8(){
+    // неквадратная: номера столбцов, где элементы упорядочены по возр или убыв
+    long long **a; int r,c; mat_read(a,r,c);
+    bool any=false;
+    for(int j=0;j<c;j++){
+        if(colSorted(a,r,j)){
+            cout << (j+1) << " ";
+            any=true;
+        }
+    }
+    if(!any) cout << "NO";
+    cout << "\n";
+    mat_delete(a,r);
+}
+
+void task4_mat_9(){
+    // AB - BA для двух квадратных матриц
+    int n; cin >> n;
+    long long **A = new long long*[n];
+    long long **B = new long long*[n];
+    for(int i=0;i<n;i++){
+        A[i]=new long long[n];
+        for(int j=0;j<n;j++) cin >> A[i][j];
+    }
+    for(int i=0;i<n;i++){
+        B[i]=new long long[n];
+        for(int j=0;j<n;j++) cin >> B[i][j];
+    }
+    // C = AB, D = BA
+    long long **C = new long long*[n];
+    long long **D = new long long*[n];
+    for(int i=0;i<n;i++){
+        C[i]=new long long[n];
+        D[i]=new long long[n];
+        for(int j=0;j<n;j++){
+            long long s1=0, s2=0;
+            for(int k=0;k<n;k++){
+                s1 += A[i][k]*B[k][j];
+                s2 += B[i][k]*A[k][j];
+            }
+            C[i][j]=s1 - s2;
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<n;j++) cout << C[i][j] << (j+1==n?'\n':' ');
+    }
+    mat_delete(A,n); mat_delete(B,n);
+    mat_delete(C,n); mat_delete(D,n); // D не использовали отдельно, но освобождаем
+}
+
+void task4_mat_10(){
+    // квадратная: заменить элементы на побочной диагонали и выше неё
+    // значением элемента с минимальной суммой цифр (по всей матрице)
+    long long **a; int n,m; mat_read(a,n,m);
+    int bestS=1e9; long long bestVal=a[0][0];
+    for(int i=0;i<n;i++) for(int j=0;j<m;j++){
+        int s=sumDigits(a[i][j]);
+        if(s < bestS){ bestS=s; bestVal=a[i][j]; }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            // на побочной и выше: j >= n-1-i
+            if(j >= (n-1-i)) a[i][j]=bestVal;
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++) cout << a[i][j] << (j+1==m?'\n':' ');
+    }
+    mat_delete(a,n);
+}
+
+void task4_mat_11(){
+    // квадратная: элементы выше главной уменьшить на minSumDigitsValue,
+    // ниже главной увеличить на maxSumDigitsValue
+    long long **a; int n,m; mat_read(a,n,m);
+    int minS=1e9, maxS=-1;
+    long long valMin=a[0][0], valMax=a[0][0];
+    for(int i=0;i<n;i++) for(int j=0;j<m;j++){
+        int s=sumDigits(a[i][j]);
+        if(s < minS){ minS=s; valMin=a[i][j]; }
+        if(s > maxS){ maxS=s; valMax=a[i][j]; }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            if(i < j) a[i][j] -= valMin;
+            else if(i > j) a[i][j] += valMax;
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++) cout << a[i][j] << (j+1==m?'\n':' ');
+    }
+    mat_delete(a,n);
+}
+
+void task4_mat_12(){
+    // квадратная: переставить столбцы по убыванию количества простых элементов в них
+    long long **a; int n,m; mat_read(a,n,m);
+    // пузырьковая сортировка столбцов по ключу
+    for(int j=0;j<m-1;j++){
+        for(int k=0;k<m-1-j;k++){
+            int cnt1=0, cnt2=0;
+            for(int i=0;i<n;i++){
+                if(isPrimeLL(a[i][k])) cnt1++;
+                if(isPrimeLL(a[i][k+1])) cnt2++;
+            }
+            if(cnt1 < cnt2){
+                for(int i=0;i<n;i++){
+                    long long t=a[i][k]; a[i][k]=a[i][k+1]; a[i][k+1]=t;
+                }
+            }
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++) cout << a[i][j] << (j+1==m?'\n':' ');
+    }
+    mat_delete(a,n);
+}
+
+void task4_mat_13(){
+    // квадратная: переставить строки по возрастанию количества НЕ совершенных элементов в них
+    long long **a; int n,m; mat_read(a,n,m);
+    for(int i=0;i<n-1;i++){
+        for(int k=0;k<n-1-i;k++){
+            int c1=0,c2=0;
+            for(int j=0;j<m;j++){
+                if(!isPerfectLL(a[k][j])) c1++;
+                if(!isPerfectLL(a[k+1][j])) c2++;
+            }
+            if(c1 > c2){
+                long long *tmp=a[k]; a[k]=a[k+1]; a[k+1]=tmp;
+            }
+        }
+    }
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++) cout << a[i][j] << (j+1==m?'\n':' ');
+    }
+    mat_delete(a,n);
+}
+
+void task4_mat_14(){
+    // квадратная: количество пар дружественных чисел в ней (по значениям), считаем пары разных ячеек
+    long long **a; int n,m; mat_read(a,n,m);
+    // соберём в массив значений
+    int N = n*m;
+    long long *v = new long long[N];
+    int t=0;
+    for(int i=0;i<n;i++) for(int j=0;j<m;j++) v[t++]=a[i][j];
+    int pairs=0;
+    for(int i=0;i<N;i++){
+        for(int j=i+1;j<N;j++){
+            if(areAmicable(v[i], v[j])) pairs++;
+        }
+    }
+    cout << pairs << "\n";
+    delete [] v;
+    mat_delete(a,n);
+}
+
+void task4_mat_15(){
+    // квадратная: вывести простые элементы выше главной диагонали,
+    // сумма индексов (1-based) — число Фибоначчи
+    long long **a; int n,m; mat_read(a,n,m);
+    bool any=false;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            if(i < j){
+                int sumIdx = (i+1)+(j+1);
+                if(isPrimeLL(a[i][j]) && isFibonacciNumber(sumIdx)){
+                    cout << a[i][j] << " ";
+                    any=true;
+                }
+            }
+        }
+    }
+    if(!any) cout << "NO";
+    cout << "\n";
+    mat_delete(a,n);
+}
+
+bool hasDigit(long long x, int d){
+    x = llabsll(x);
+    if(x==0) return d==0;
+    while(x>0){
+        if((int)(x%10)==d) return true;
+        x/=10;
+    }
+    return false;
+}
+void task4_mat_16(){
+    // квадратная: вывести значения, в записи есть 5 и нет 2, и сумма индексов простая
+    long long **a; int n,m; mat_read(a,n,m);
+    bool any=false;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            int sumIdx=(i+1)+(j+1);
+            if(isPrimeLL(sumIdx) && hasDigit(a[i][j],5) && !hasDigit(a[i][j],2)){
+                cout << a[i][j] << " ";
+                any=true;
+            }
+        }
+    }
+    if(!any) cout << "NO";
+    cout << "\n";
+    mat_delete(a,n);
+}
+
+void task4_mat_17(){
+    // квадратная: среднее арифм элементов, которые являются числами Фибоначчи
+    // и расположены в строках, номера которых НЕ простые (1-based)
+    long long **a; int n,m; mat_read(a,n,m);
+    long long sum=0; int cnt=0;
+    for(int i=0;i<n;i++){
+        int rowNum=i+1;
+        if(!isPrimeLL(rowNum)){
+            for(int j=0;j<m;j++){
+                if(isFibonacciNumber(a[i][j])){
+                    sum += a[i][j];
+                    cnt++;
+                }
+            }
+        }
+    }
+    if(cnt==0) cout << "NO\n";
+    else cout << (double)sum / cnt << "\n";
+    mat_delete(a,n);
+}
+
+void task4_mat_18(){
+    // квадратная: количество элементов выше побочной диагонали,
+    // сумма цифр которых равна сумме цифр максимального элемента
+    long long **a; int n,m; mat_read(a,n,m);
+    long long mx=a[0][0];
+    for(int i=0;i<n;i++) for(int j=0;j<m;j++) if(a[i][j]>mx) mx=a[i][j];
+    int target = sumDigits(mx);
+    int cnt=0;
+    for(int i=0;i<n;i++){
+        for(int j=0;j<m;j++){
+            if(j < (n-1-i)){ // выше побочной
+                if(sumDigits(a[i][j]) == target) cnt++;
+            }
+        }
+    }
+    cout << cnt << "\n";
+    mat_delete(a,n);
+}
+
+/* ---------------- ДИСПЕТЧЕР ---------------- */
+
+void runTheme1(int k){
+    switch(k){
+        case 1: task1_seq_1(); break;
+        case 2: task1_seq_2(); break;
+        case 3: task1_seq_3(); break;
+        case 4: task1_seq_4(); break;
+        case 5: task1_seq_5(); break;
+        case 6: task1_seq_6(); break;
+        case 7: task1_seq_7(); break;
+        case 8: task1_seq_8(); break;
+        case 9: task1_seq_9(); break;
+        case 10: task1_seq_10(); break;
+        case 11: task1_seq_11(); break;
+        case 12: task1_seq_12(); break;
+        case 13: task1_seq_13(); break;
+        case 14: task1_seq_14(); break;
+        case 15: task1_seq_15(); break;
+        case 16: task1_seq_16(); break;
+        case 17: task1_seq_17(); break;
+        case 18: task1_seq_18(); break;
+        default: cout << "NO TASK\n";
+    }
+}
+void runTheme3(int k){
+    switch(k){
+        case 1: task3_arr_1(); break;
+        case 2: task3_arr_2(); break;
+        case 3: task3_arr_3(); break;
+        case 4: task3_arr_4(); break;
+        case 5: task3_arr_5(); break;
+        case 6: task3_arr_6(); break;
+        case 7: task3_arr_7(); break;
+        case 8: task3_arr_8(); break;
+        case 9: task3_arr_9(); break;
+        case 10: task3_arr_10(); break;
+        case 11: task3_arr_11(); break;
+        case 12: task3_arr_12(); break;
+        case 13: task3_arr_13(); break;
+        case 14: task3_arr_14(); break;
+        case 15: task3_arr_15(); break;
+        case 16: task3_arr_16(); break;
+        case 17: task3_arr_17(); break;
+        case 18: task3_arr_18(); break;
+        default: cout << "NO TASK\n";
+    }
+}
+void runTheme4(int k){
+    switch(k){
+        case 1: task4_mat_1(); break;
+        case 2: task4_mat_2(); break;
+        case 3: task4_mat_3(); break;
+        case 4: task4_mat_4(); break;
+        case 5: task4_mat_5(); break;
+        case 6: task4_mat_6(); break;
+        case 7: task4_mat_7(); break;
+        case 8: task4_mat_8(); break;
+        case 9: task4_mat_9(); break;
+        case 10: task4_mat_10(); break;
+        case 11: task4_mat_11(); break;
+        case 12: task4_mat_12(); break;
+        case 13: task4_mat_13(); break;
+        case 14: task4_mat_14(); break;
+        case 15: task4_mat_15(); break;
+        case 16: task4_mat_16(); break;
+        case 17: task4_mat_17(); break;
+        case 18: task4_mat_18(); break;
+        default: cout << "NO TASK\n";
+    }
+}
+
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int theme, task;
+    // theme: 1 = последовательности, 3 = массивы, 4 = матрицы
+    cin >> theme >> task;
+
+    if(theme == 1) runTheme1(task);
+    else if(theme == 3) runTheme3(task);
+    else if(theme == 4) runTheme4(task);
+    else cout << "NO THEME\n";
+    return 0;
+}
